@@ -1,0 +1,7 @@
+# Output of collect_usage.py holds samples of your own prompts. Never commit it.
+usage.json
+*usage*.json
+!references/pricing.json
+*.skill
+.DS_Store
+__pycache__/
