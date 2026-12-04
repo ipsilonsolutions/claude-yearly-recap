@@ -275,14 +275,19 @@ def main():
     out["subagent_files"] = len([p for p in transcripts if "subagent" in p])
 
     # 4. Claude Desktop agent mode (Cowork).
-    desk_files = glob.glob(os.path.join(desktop_dir, "**", "*.jsonl"), recursive=True) if os.path.isdir(desktop_dir) else []
+    # os.walk, not glob: the transcripts sit under a hidden .claude/projects folder, which glob("**") skips.
+    # audit*.jsonl repeats a subset of the same replies, so read it only when no transcripts exist.
+    desk_all = [os.path.join(r, f) for r, _, fs in os.walk(desktop_dir) for f in fs if f.endswith(".jsonl")]
+    desk_files = [p for p in desk_all if not os.path.basename(p).startswith("audit")] or desk_all
     out["sources_found"]["desktop_agent_files"] = len(desk_files)
     if desk_files:
-        d_prompts, d_sessions, d_tokens = [], set(), TokenTally()
+        d_prompts, d_sessions, d_tokens, d_seen = [], set(), TokenTally(), set()
         for path in desk_files:
             for rec in read_jsonl(path):
                 text = prompt_text(rec)
-                if text and rec.get("timestamp"):
+                if text and rec.get("timestamp") and rec.get("uuid") not in d_seen:
+                    if rec.get("uuid"):
+                        d_seen.add(rec["uuid"])
                     when = parse_ts(rec["timestamp"], tz)
                     if when.year == a.year:
                         d_prompts.append(when)

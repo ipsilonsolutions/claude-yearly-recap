@@ -114,3 +114,9 @@ data did not cover.
   covers.
 - **The stats cache can include earlier years.** If `includes_earlier_years`
   is true, say so on the slide or leave that source out.
+- **Cowork transcripts live in hidden folders.** They sit under a
+  `.claude/projects` folder inside each session, and Python's
+  `glob("**")` skips hidden folders. A glob finds only the `audit.jsonl`
+  files, which repeat part of the same replies. The collector walks the
+  folders with `os.walk` and reads `audit.jsonl` only when nothing else
+  is there.
