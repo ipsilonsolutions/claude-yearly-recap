@@ -10,10 +10,12 @@ person's computer and turns it into slides for a Wrapped-style year in
 review: terminal habits, Cowork agent sessions, and what all of it would have
 cost at API list prices.
 
-It adds to a chat-history Wrapped. It does not replace one. If a
-`my-year-wrapped` skill is available, use it for the chat history and the
-page, and use this skill for the terminal and cost slides. If not, build
-the slides as one self-contained HTML page.
+The page is a Wrapped-style story: full-screen 9:16 screens that move
+from left to right, with progress bars along the top, bold color blocks,
+big type and numbers that count up. Build it from
+`assets/wrapped-template.html` and do not restyle it. If a
+`my-year-wrapped` skill is available, use it for the chat-history
+findings and add them as extra screens in the same template.
 
 Every number on the page must come from the scripts' output. Every quote
 must be the person's own words. A made-up number is worse than no slide.
@@ -75,10 +77,14 @@ python3 scripts/api_cost.py usage.json
 - The number is a floor. Say why: transcripts that were already removed,
   and chats in the Claude apps, which have no token data.
 
-## 4. Write the slides
+## 4. Build the page
 
-Follow `references/slides.md`: which slides to make, what goes on the
-cost slide, the privacy rules and the voice.
+1. Follow `references/slides.md`: which screens to make, the fields each
+   screen type takes, what goes on the cost screen, the privacy rules and
+   the voice.
+2. Copy `assets/wrapped-template.html`. Replace only the JSON inside
+   `<script id="wrapped-data">`. Leave the CSS and JavaScript alone.
+3. The JSON must stay valid, and no string may contain `</script`.
 
 ## 5. Check and deliver
 
@@ -88,7 +94,9 @@ Before you send anything:
 - Check every quote against the `samples` or `short_prompts` in `usage.json`.
 - Read every quote again for names, credentials, customer data and anything
   the person would not want on a screen at work.
-- If a slide runs off a phone screen, shorten its text. Do not make it smaller.
+- Open the page at phone size (about 390 by 844) and step through every
+  screen with the arrow keys. If a screen runs off the bottom, shorten its
+  text. Do not make it smaller.
 
 Send the page, then reply with 4 to 6 highlights and one line on what the
 data did not cover.

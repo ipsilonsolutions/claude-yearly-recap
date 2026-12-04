@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your year with Claude</title>
+<style>
+/*
+  Wrapped-style story player. One self-contained page, no network requests.
+  To use it: replace the JSON inside <script id="wrapped-data"> and nothing else.
+  Slide types and fields are documented in references/slides.md.
+*/
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #000; overflow: hidden; }
+body {
+  display: grid; place-items: center;
+  font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none; -webkit-user-select: none;
+}
+.stage {
+  position: relative; overflow: hidden;
+  width: 100vw; height: 100dvh;
+  container-type: size;
+  touch-action: pan-y;
+}
+/* On a phone the story fills the screen. Wider screens get a 9:16 card. */
+@media (min-width: 700px) { .stage { border-radius: 2.2cqw; height: min(96dvh, calc(100vw * 16 / 9)); width: min(100vw, calc(96dvh * 9 / 16)); } }
+
+/* Progress bars */
+.progress { position: absolute; z-index: 5; top: 2.6cqw; left: 3cqw; right: 3cqw; display: flex; gap: 1cqw; }
+.progress i { flex: 1; height: 0.8cqw; min-height: 2px; border-radius: 1cqw; background: rgba(255,255,255,.35); overflow: hidden; }
+.progress b { display: block; height: 100%; width: 0; background: #fff; border-radius: inherit; }
+.progress.dark i { background: rgba(0,0,0,.25); }
+.progress.dark b { background: #111; }
+.brand { position: absolute; z-index: 5; top: 5.4cqw; left: 3.4cqw; font-weight: 800; font-size: 3.2cqw; letter-spacing: -.01em; color: var(--fg, #fff); opacity: .9; }
+.paused { position: absolute; z-index: 5; top: 5cqw; right: 3.4cqw; font-size: 3cqw; font-weight: 700; color: var(--fg, #fff); opacity: 0; transition: opacity .2s; }
+.stage.is-paused .paused { opacity: .85; }
+
+/* Track: screens sit side by side and slide left to right */
+.track { display: flex; height: 100%; transition: transform .65s cubic-bezier(.7,0,.2,1); will-change: transform; }
+.track.dragging { transition: none; }
+.slide {
+  position: relative; flex: 0 0 100%; height: 100%; overflow: hidden;
+  background: var(--bg); color: var(--fg);
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 16cqw 7cqw 10cqw;
+}
+.slide > * { position: relative; z-index: 2; }
+
+/* Type */
+.kicker { font-size: 3.6cqw; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 3cqw; }
+.title { font-size: 10.5cqw; font-weight: 900; line-height: .98; letter-spacing: -.045em; }
+.title.xl { font-size: 15cqw; }
+.body { font-size: 4.6cqw; font-weight: 600; line-height: 1.25; margin-top: 4.5cqw; letter-spacing: -.01em; }
+.body strong { font-weight: 900; }
+.note { font-size: 3cqw; font-weight: 600; opacity: .75; margin-top: 5cqw; line-height: 1.3; }
+.big { font-size: 25cqw; font-weight: 900; letter-spacing: -.06em; line-height: .9; color: var(--accent); margin: 2cqw 0 1cqw; white-space: nowrap; }
+
+/* Grid of stats */
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5cqw 4cqw; margin-top: 7cqw; }
+.grid .v { font-size: 8.4cqw; font-weight: 900; letter-spacing: -.04em; line-height: 1; }
+.grid .l { font-size: 3.4cqw; font-weight: 700; margin-top: 1.2cqw; opacity: .85; line-height: 1.2; }
+
+/* Ranked list */
+.list { margin-top: 6cqw; display: flex; flex-direction: column; gap: 3.6cqw; }
+.row { display: flex; align-items: center; gap: 4cqw; }
+.row .n { font-size: 11cqw; font-weight: 900; width: 9cqw; letter-spacing: -.05em; color: var(--accent); line-height: 1; }
+.row .t { flex: 1; min-width: 0; }
+.row .name { font-size: 5.6cqw; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .val { font-size: 3.6cqw; font-weight: 600; opacity: .8; margin-top: .6cqw; }
+
+/* Bars */
+.bars { margin-top: 6cqw; display: flex; flex-direction: column; gap: 2.6cqw; }
+.bar { display: grid; grid-template-columns: 15cqw 1fr; align-items: center; gap: 3cqw; font-size: 3.6cqw; font-weight: 800; }
+.bar .track-b { height: 6cqw; }
+.bar .fill { height: 100%; width: 0; background: var(--accent); border-radius: 0 1.4cqw 1.4cqw 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 1.6cqw; font-size: 3.2cqw; color: var(--bg); white-space: nowrap; transition: width 1.1s cubic-bezier(.2,.8,.2,1); }
+.bar.top .fill { background: var(--fg); }
+
+/* Quotes */
+.quotes { margin-top: 6cqw; display: flex; flex-direction: column; gap: 3.4cqw; }
+.quote { align-self: flex-start; max-width: 92%; background: var(--fg); color: var(--bg); font-size: 4.4cqw; font-weight: 700; line-height: 1.2; padding: 3cqw 4cqw; border-radius: 4cqw 4cqw 4cqw 1cqw; }
+.quote:nth-child(even) { align-self: flex-end; background: var(--accent); border-radius: 4cqw 4cqw 1cqw 4cqw; }
+
+/* Terminal window */
+.term { margin-top: 6cqw; background: #0d0d12; color: #e8e8ee; border-radius: 3cqw; overflow: hidden; box-shadow: 0 3cqw 0 rgba(0,0,0,.25); }
+.term .bar-t { display: flex; gap: 1.6cqw; padding: 2.6cqw 3cqw; background: #1d1d26; }
+.term .bar-t span { width: 2.4cqw; height: 2.4cqw; border-radius: 50%; background: #444; }
+.term .bar-t span:nth-child(1) { background: #ff5f57; } .term .bar-t span:nth-child(2) { background: #febc2e; } .term .bar-t span:nth-child(3) { background: #28c840; }
+.term pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 3.6cqw; line-height: 1.45; padding: 3.6cqw 4cqw 4.4cqw; white-space: pre-wrap; word-break: break-word; }
+.term .meta { color: #8b8ba0; }
+.term .ps { color: var(--accent); font-weight: 700; }
+.term .cursor { display: inline-block; width: 2cqw; height: 4cqw; background: #e8e8ee; vertical-align: -.6cqw; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* Summary card */
+.card { background: var(--card); color: var(--cardfg); border-radius: 4cqw; padding: 8cqw 6cqw 6cqw; overflow: hidden; position: relative; box-shadow: 0 2.4cqw 0 rgba(0,0,0,.25); }
+.card .title { font-size: 8.4cqw; }
+.card .rows { display: grid; grid-template-columns: 1fr 1fr; gap: 4.2cqw 4cqw; margin-top: 6cqw; }
+.card .k { font-size: 3cqw; font-weight: 700; opacity: .7; text-transform: uppercase; letter-spacing: .04em; }
+.card .v { font-size: 5.2cqw; font-weight: 900; letter-spacing: -.03em; line-height: 1.05; margin-top: .8cqw; word-break: break-word; }
+.card .foot { margin-top: 7cqw; padding-top: 4cqw; border-top: .5cqw solid currentColor; font-size: 3.2cqw; font-weight: 800; display: flex; justify-content: space-between; gap: 3cqw; }
+.card .dot { position: absolute; right: -8cqw; top: -8cqw; width: 28cqw; height: 28cqw; border-radius: 50%; background: var(--bg); opacity: .9; }
+.card > :not(.dot) { position: relative; }
+
+/* Decorative shapes */
+.shape { position: absolute; z-index: 1; pointer-events: none; }
+.circle { border-radius: 50%; background: var(--accent); }
+.ring { border-radius: 50%; border: 5cqw solid var(--accent); }
+.shape svg { width: 100%; height: 100%; display: block; }
+
+/* Entrance animations, replayed each time a slide becomes active */
+.slide .in { opacity: 0; transform: translateY(6cqw); }
+.slide.active .in { animation: rise .7s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(var(--d, 0) * 110ms + 150ms); }
+@keyframes rise { to { opacity: 1; transform: none; } }
+.slide .row.in, .slide .quote.in { transform: translateX(12cqw); }
+.slide .shape { opacity: 0; transform: scale(.3) rotate(-40deg); }
+.slide.active .shape { animation: pop 1s cubic-bezier(.2,1.4,.4,1) forwards, drift 9s ease-in-out 1s infinite alternate; animation-delay: calc(var(--d, 0) * 120ms), calc(var(--d, 0) * 120ms + 1s); }
+@keyframes pop { to { opacity: 1; transform: scale(1) rotate(0); } }
+@keyframes drift { from { translate: 0 0; rotate: 0deg; } to { translate: 3cqw -4cqw; rotate: 14deg; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .track, .bar .fill { transition: none; }
+  .slide .in, .slide .shape, .slide.active .in, .slide.active .shape { animation: none; opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body>
+<main class="stage" id="stage" aria-roledescription="carousel">
+  <div class="progress" id="progress"></div>
+  <div class="brand" id="brand"></div>
+  <div class="paused" aria-hidden="true">Paused</div>
+  <div class="track" id="track"></div>
+</main>
+
+<!-- Replace this JSON with the person's own data. Every number must come from the scripts' output. -->
+<script id="wrapped-data" type="application/json">
+{
+  "brand": "Claude Wrapped 2026",
+  "slides": [
+    {"type": "intro", "kicker": "Demo data", "title": "Your 2026 with Claude.", "body": "You typed. It shipped. Let's look at the receipts."},
+    {"type": "terminal", "kicker": "Plot twist", "title": "You lived in the terminal.", "lines": [{"meta": "Jan 6, 09:14 · ~/dev/website"}, {"prompt": "fix the build, it worked yesterday"}], "grid": [["Sessions", "389"], ["Prompts", "3,439"]]},
+    {"type": "toplist", "kicker": "Your top projects", "title": "Where you spent the year.", "items": [{"name": "a billing repo", "value": "1,204 prompts"}, {"name": "website", "value": "611 prompts"}, {"name": "data pipeline", "value": "388 prompts"}, {"name": "dotfiles", "value": "102 prompts"}, {"name": "side project", "value": "64 prompts"}]},
+    {"type": "bars", "kicker": "Night shift", "title": "You peaked at 11pm.", "bars": [{"label": "9am", "value": 120}, {"label": "2pm", "value": 210}, {"label": "6pm", "value": 260}, {"label": "11pm", "value": 340}, {"label": "2am", "value": 90}]},
+    {"type": "termquotes", "title": "212 pleases. 87 thank-yous.", "body": "Latest finish: **3:41am**, on a Tuesday.", "quotes": ["pls just make the tests pass", "ok now do it properly", "ship it", "thank you, that was perfect"]},
+    {"type": "bignumber", "kicker": "At API prices", "value": "$47", "title": "About $47 at API prices.", "body": "Somewhere between $44 and $52. **And it's a floor:** your September logs are gone.", "grid": [["Total tokens", "53.6M"], ["Cache reads", "96%"], ["Top model", "$31 on one"], ["Per prompt", "$0.01"]], "note": "Today's API list prices for each model you used. Chats in the app not included."},
+    {"type": "summary", "title": "My 2026 with Claude", "rows": [["Prompts", "3,439"], ["Sessions", "389"], ["Top project", "billing"], ["Peak hour", "11pm"], ["Pleases", "212"], ["At API prices", "~$47 (est.)"]], "footer": "Made with usage-wrapped"}
+  ]
+}
+</script>
+
+<script>
+(() => {
+  const data = JSON.parse(document.getElementById('wrapped-data').textContent);
+  const PALETTES = [
+    { bg: '#2D46FF', fg: '#FFFFFF', accent: '#F3FF4A' },
+    { bg: '#FF4FA0', fg: '#1A0B3B', accent: '#FFFFFF' },
+    { bg: '#C6F432', fg: '#121212', accent: '#6A2BFF' },
+    { bg: '#FF6B1A', fg: '#1B0F3D', accent: '#FFE8D6' },
+    { bg: '#1A0B3B', fg: '#FFFFFF', accent: '#FF4FA0' },
+    { bg: '#00D1B2', fg: '#14002B', accent: '#FFFFFF' },
+    { bg: '#7C3AED', fg: '#F5FF7A', accent: '#F5FF7A' },
+    { bg: '#FFE14D', fg: '#121212', accent: '#FF3D2E' }
+  ];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const stage = document.getElementById('stage');
+  const track = document.getElementById('track');
+  const progress = document.getElementById('progress');
+  document.getElementById('brand').textContent = data.brand || '';
+
+  // Every string goes in through textContent. **bold** is the only markup supported.
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = String(text); return n; };
+  const rich = (tag, cls, text) => { const n = el(tag, cls); String(text || '').split('**').forEach((part, i) => n.append(i % 2 ? el('strong', null, part) : document.createTextNode(part))); return n; };
+  let delay = 0;
+  const anim = (n) => { n.classList.add('in'); n.style.setProperty('--d', delay++); return n; };
+  const countable = (n, value) => { n.textContent = String(value); n.dataset.count = String(value); return n; };
+
+  function grid(rows) {
+    const g = el('div', 'grid');
+    (rows || []).forEach(([label, value]) => { const c = anim(el('div')); c.append(countable(el('div', 'v'), value), el('div', 'l', label)); g.append(c); });
+    return g;
+  }
+  function heading(s, slide, xl) {
+    if (s.kicker) slide.append(anim(el('div', 'kicker', s.kicker)));
+    if (s.title) slide.append(anim(el('h2', 'title' + (xl ? ' xl' : ''), s.title)));
+  }
+  const svg = (inner) => { const w = el('div', 'shape'); w.innerHTML = '<svg viewBox="0 0 100 100" fill="none">' + inner + '</svg>'; return w; };
+  function decor(slide, i) {
+    const place = (n, css, d) => { Object.assign(n.style, css); n.style.setProperty('--d', d); slide.prepend(n); };
+    const v = i % 4;
+    if (v === 0) { place(el('div', 'shape circle'), { width: '70cqw', height: '70cqw', right: '-28cqw', top: '-20cqw' }, 0);
+      place(svg('<path d="M0 50 Q12 20 25 50 T50 50 T75 50 T100 50" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>'), { width: '60cqw', height: '22cqw', left: '-6cqw', bottom: '6cqw', color: 'var(--accent)' }, 2); }
+    if (v === 1) { place(el('div', 'shape ring'), { width: '56cqw', height: '56cqw', left: '-26cqw', bottom: '-30cqw' }, 0);
+      place(svg('<polygon points="50,0 61,38 100,38 68,61 79,100 50,76 21,100 32,61 0,38 39,38" fill="currentColor"/>'), { width: '30cqw', height: '30cqw', right: '6cqw', top: '13cqw', color: 'var(--accent)' }, 1); }
+    if (v === 2) { place(svg('<g stroke="currentColor" stroke-width="9">' + [10,30,50,70,90].map(x => '<line x1="' + x + '" y1="0" x2="' + (x - 20) + '" y2="100"/>').join('') + '</g>'), { width: '48cqw', height: '48cqw', right: '-10cqw', bottom: '-8cqw', color: 'var(--accent)' }, 0);
+      place(el('div', 'shape circle'), { width: '22cqw', height: '22cqw', left: '8cqw', top: '12cqw' }, 2); }
+    if (v === 3) { place(svg('<path d="M50 0 C80 0 100 20 100 50 C100 85 75 100 50 100 C20 100 0 80 0 50 C0 25 25 0 50 0Z" fill="currentColor"/>'), { width: '80cqw', height: '64cqw', left: '-30cqw', top: '-24cqw', color: 'var(--accent)' }, 0);
+      place(svg('<path d="M10 90 L50 10 L90 90" stroke="currentColor" stroke-width="8" stroke-linejoin="round"/>'), { width: '26cqw', height: '26cqw', right: '8cqw', bottom: '8cqw', color: 'var(--fg)' }, 2); }
+  }
+
+  const BUILD = {
+    intro(s, slide) { heading(s, slide, true); if (s.body) slide.append(anim(rich('p', 'body', s.body))); },
+    stats(s, slide) { heading(s, slide); if (s.body) slide.append(anim(rich('p', 'body', s.body))); slide.append(grid(s.grid)); if (s.note) slide.append(anim(el('p', 'note', s.note))); },
+    bignumber(s, slide) {
+      if (s.kicker) slide.append(anim(el('div', 'kicker', s.kicker)));
+      slide.append(anim(countable(el('div', 'big'), s.value)));
+      if (s.title) slide.append(anim(el('h2', 'title', s.title)));
+      if (s.body) slide.append(anim(rich('p', 'body', s.body)));
+      if (s.grid) slide.append(grid(s.grid));
+      if (s.note) slide.append(anim(el('p', 'note', s.note)));
+    },
+    terminal(s, slide) {
+      heading(s, slide);
+      const t = anim(el('div', 'term')); const bar = el('div', 'bar-t'); bar.append(el('span'), el('span'), el('span'));
+      const pre = el('pre');
+      (s.lines || []).forEach((ln) => {
+        if (ln.meta) pre.append(el('span', 'meta', ln.meta + '\n'));
+        if (ln.prompt) pre.append(el('span', 'ps', '> '), document.createTextNode(ln.prompt + '\n'));
+      });
+      pre.append(el('span', 'ps', '> '), el('span', 'cursor'));
+      t.append(bar, pre); slide.append(t);
+      if (s.grid) slide.append(grid(s.grid));
+    },
+    toplist(s, slide) {
+      heading(s, slide);
+      const list = el('div', 'list');
+      (s.items || []).slice(0, 5).forEach((it, i) => { const r = anim(el('div', 'row')); const t = el('div', 't'); t.append(el('div', 'name', it.name), el('div', 'val', it.value || '')); r.append(el('div', 'n', i + 1), t); list.append(r); });
+      slide.append(list);
+    },
+    bars(s, slide) {
+      heading(s, slide); if (s.body) slide.append(anim(rich('p', 'body', s.body)));
+      const max = Math.max(...(s.bars || []).map((b) => +b.value || 0), 1);
+      const wrap = el('div', 'bars');
+      (s.bars || []).forEach((b) => {
+        const row = anim(el('div', 'bar' + (+b.value === max ? ' top' : ''))); const tb = el('div', 'track-b'); const f = el('div', 'fill', b.display || b.value);
+        f.dataset.w = (Math.max(+b.value || 0, 0) / max * 100).toFixed(1) + '%'; tb.append(f); row.append(el('span', null, b.label), tb); wrap.append(row);
+      });
+      slide.append(wrap);
+    },
+    termquotes(s, slide) {
+      heading(s, slide); if (s.body) slide.append(anim(rich('p', 'body', s.body)));
+      const q = el('div', 'quotes'); (s.quotes || []).slice(0, 4).forEach((t) => q.append(anim(el('div', 'quote', t)))); slide.append(q);
+    },
+    summary(s, slide, p) {
+      slide.classList.add('summary');
+      slide.style.setProperty('--card', p.fg); slide.style.setProperty('--cardfg', p.bg);
+      const card = anim(el('div', 'card')); card.append(el('div', 'dot'), el('h2', 'title', s.title || ''));
+      const rows = el('div', 'rows'); (s.rows || []).slice(0, 10).forEach(([k, v]) => { const c = el('div'); c.append(el('div', 'k', k), el('div', 'v', v)); rows.append(c); });
+      const foot = el('div', 'foot'); foot.append(el('span', null, s.footer || ''), el('span', null, data.brand || ''));
+      card.append(rows, foot); slide.append(card);
+    }
+  };
+
+  const slides = data.slides.map((s, i) => {
+    delay = 0;
+    const p = s.palette != null ? PALETTES[s.palette % PALETTES.length] : PALETTES[i % PALETTES.length];
+    const slide = el('section', 'slide');
+    slide.setAttribute('aria-roledescription', 'slide'); slide.setAttribute('aria-label', (i + 1) + ' of ' + data.slides.length);
+    slide.style.setProperty('--bg', p.bg); slide.style.setProperty('--fg', p.fg); slide.style.setProperty('--accent', p.accent);
+    slide.dataset.dark = p.fg === '#FFFFFF' || p.fg === '#F5FF7A' ? '0' : '1';
+    (BUILD[s.type] || BUILD.stats)(s, slide, p);
+    decor(slide, i);
+    track.append(slide);
+    const seg = el('i'); seg.append(el('b')); progress.append(seg);
+    return slide;
+  });
+  const fills = [...progress.querySelectorAll('b')];
+
+  // Counters: "$26,000", "8.4B", "95%" all count up from zero, keeping prefix, suffix and decimals.
+  function runCounters(slide) {
+    slide.querySelectorAll('[data-count]').forEach((n) => {
+      const raw = n.dataset.count; const m = raw.match(/^([^\d-]*)(-?[\d,]*\.?\d+)(.*)$/);
+      if (!m || reduced) { n.textContent = raw; return; }
+      const target = parseFloat(m[2].replace(/,/g, '')); const dec = (m[2].split('.')[1] || '').length; const commas = m[2].includes(',');
+      const fmt = (x) => { const s = x.toFixed(dec); return commas ? Number(s).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : s; };
+      const t0 = performance.now(), dur = 1300;
+      const step = (t) => { const k = Math.min((t - t0) / dur, 1); const e = 1 - Math.pow(1 - k, 3); n.textContent = m[1] + fmt(target * e) + m[3]; if (k < 1) requestAnimationFrame(step); };
+      n.textContent = m[1] + fmt(0) + m[3]; requestAnimationFrame(step);
+    });
+    slide.querySelectorAll('.fill').forEach((f) => { f.style.width = '0'; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.width = f.dataset.w; })); });
+  }
+
+  let index = 0, elapsed = 0, last = 0, paused = false;
+  const duration = (i) => data.slides[i].duration || 7000;
+  function go(i) {
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    slides[index].classList.remove('active');
+    index = i; elapsed = 0;
+    track.style.transform = 'translateX(' + (-100 * index) + '%)';
+    slides.forEach((s, k) => s.setAttribute('aria-hidden', k === index ? 'false' : 'true'));
+    const s = slides[index]; void s.offsetWidth; s.classList.add('active');
+    stage.style.setProperty('--fg', getComputedStyle(s).getPropertyValue('--fg'));
+    progress.classList.toggle('dark', s.dataset.dark === '1');
+    fills.forEach((f, k) => { f.style.width = k < index ? '100%' : '0'; });
+    runCounters(s);
+    history.replaceState(null, '', '#' + (index + 1));
+  }
+  function tick(t) {
+    if (last && !paused && index < slides.length - 1) {
+      elapsed += t - last;
+      fills[index].style.width = Math.min(elapsed / duration(index) * 100, 100) + '%';
+      if (elapsed >= duration(index)) go(index + 1);
+    } else if (index === slides.length - 1) fills[index].style.width = '100%';
+    last = t; requestAnimationFrame(tick);
+  }
+  const setPaused = (v) => { paused = v; stage.classList.toggle('is-paused', v); };
+
+  // Tap left third to go back, anywhere else to go forward. Swipe sideways. Hold to pause.
+  let down = null, holdTimer = null, held = false;
+  stage.addEventListener('pointerdown', (e) => {
+    down = { x: e.clientX, y: e.clientY }; held = false;
+    holdTimer = setTimeout(() => { held = true; setPaused(true); }, 220);
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!down) return; const dx = e.clientX - down.x;
+    if (Math.abs(dx) > 8) { clearTimeout(holdTimer); track.classList.add('dragging'); track.style.transform = 'translateX(calc(' + (-100 * index) + '% + ' + dx + 'px))'; }
+  });
+  const end = (e) => {
+    if (!down) return; clearTimeout(holdTimer);
+    const dx = e.clientX - down.x; track.classList.remove('dragging'); down = null;
+    if (held) { setPaused(false); go(index); return; }
+    if (Math.abs(dx) > 50) return go(index + (dx < 0 ? 1 : -1));
+    if (Math.abs(dx) > 8) return go(index);
+    const r = stage.getBoundingClientRect();
+    go(e.clientX - r.left < r.width / 3 ? index - 1 : index + 1);
+  };
+  stage.addEventListener('pointerup', end);
+  stage.addEventListener('pointercancel', () => { down = null; clearTimeout(holdTimer); track.classList.remove('dragging'); setPaused(false); go(index); });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') go(index + 1);
+    else if (e.key === 'ArrowLeft') go(index - 1);
+    else if (e.key === ' ') { e.preventDefault(); setPaused(!paused); }
+  });
+  document.addEventListener('visibilitychange', () => setPaused(document.hidden));
+
+  const start = parseInt(location.hash.slice(1), 10);
+  go(Number.isFinite(start) ? start - 1 : 0);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -1,27 +1,43 @@
 # Slides, privacy and voice
 
-## The slides
+## The screens
 
-Add these after the chat-history slides and before the closing personality
-and summary card. Drop any slide the data cannot support. With the
-`my-year-wrapped` skill, the slide types below are the ones its
-`content.json` already supports. Without it, build plain story slides on
-one HTML page.
+The page is `assets/wrapped-template.html`. It reads one JSON object:
+`{"brand": "Claude Wrapped 2026", "slides": [ ... ]}`. Each slide picks a
+`type`. Colors rotate on their own; set `"palette": 0` to `7` to choose
+one. Set `"duration"` in milliseconds to change how long a screen stays
+up before it moves on (default 7000). `**bold**` works in `body`.
+Any value such as `"$26,000"`, `"8.4B"` or `"95%"` counts up from zero.
+
+| Type | Fields |
+|---|---|
+| `intro` | `kicker`, `title`, `body` |
+| `terminal` | `kicker`, `title`, `lines: [{"meta"}, {"prompt"}]`, `grid` |
+| `stats` | `kicker`, `title`, `body`, `grid: [[label, value]]` (2 or 4 cells), `note` |
+| `toplist` | `kicker`, `title`, `items: [{"name", "value"}]` (up to 5, ranked) |
+| `bars` | `kicker`, `title`, `body`, `bars: [{"label", "value", "display"?}]` (longest bar is highlighted) |
+| `termquotes` | `kicker`, `title`, `body`, `quotes: [string]` (up to 4) |
+| `bignumber` | `kicker`, `value`, `title`, `body`, `grid`, `note` |
+| `summary` | `title`, `rows: [[label, value]]` (up to 10), `footer` |
+
+Make these screens, in this order, and drop any the data cannot support.
+Chat-history screens from `my-year-wrapped`, if any, go between 1 and 2.
 
 | # | Type | What goes on it | Comes from |
 |---|---|---|---|
-| 1 | `terminal` | "Plot twist: you lived in the terminal." The first prompt of the year as a terminal line, with date, time and folder. Grid: sessions, prompts. | `claude_code.first_prompt`, `.sessions`, `.prompts` |
-| 2 | `stats` | The busiest folder or project, shell commands run, the biggest day, prompts after 11pm. One line comparing the top tool in chat with the top word in the terminal: they often differ. | `.projects`, `.top_days`, `.after_23_before_6`, `.word_counts` |
-| 3 | `termquotes` | Title from a count, for example "N pleases. M thank-yous." Up to 4 short prompts that show how they work. The latest finish in the body. | `.please`, `.thanks`, `.short_prompts`, `.samples`, `.latest_finish` |
-| 4 | `stats` | Cowork, if they used it: agent prompts, sessions, first and last date. Leave it out if the numbers are small. | `desktop_agent` |
-| 5 | `stats` | The cost slide (below). | `api_cost.py` output |
+| 1 | `intro` | "Your YEAR with Claude." One line that sets the tone. | |
+| 2 | `terminal` | "Plot twist: you lived in the terminal." The first prompt of the year as a terminal line, with date, time and folder in `meta`. Grid: sessions, prompts. | `claude_code.first_prompt`, `.sessions`, `.prompts` |
+| 3 | `toplist` | The busiest folders or projects, ranked, with prompt counts. | `.projects` |
+| 4 | `bars` | When they work: prompts by hour or by month, 4 to 7 bars. Title names the peak. | `.by_hour`, `.by_month` |
+| 5 | `stats` | Shell commands run, the biggest day, prompts after 11pm, and one line comparing the top tool in chat with the top word in the terminal. | `.top_days`, `.after_23_before_6`, `.word_counts` |
+| 6 | `termquotes` | Title from a count, for example "N pleases. M thank-yous." Up to 4 short prompts that show how they work. The latest finish in the body. | `.please`, `.thanks`, `.short_prompts`, `.samples`, `.latest_finish` |
+| 7 | `stats` | Cowork, if they used it: agent prompts, sessions, first and last date. Leave it out if the numbers are small. | `desktop_agent` |
+| 8 | `bignumber` | The cost screen (below). | `api_cost.py` output |
+| 9 | `summary` | The closing card. Add the row `["At API prices", "~$X (est.)"]`. Drop a row rather than shrink the text. | all of the above |
 
-Add one row to the summary card: `["At API prices", "~$X (est.)"]`, with
-their own number. The card has room for about 10 rows. Drop a row rather
-than shrink the text.
+### The cost screen
 
-### The cost slide
-
+- **Value:** the rounded midpoint, for example `"$12,000"`. It counts up.
 - **Title:** "About $X at API prices." Round the midpoint: "$12,000", not "$11,857".
 - **Body (one sentence):** the range, and why it is a floor. For example:
   "Somewhere between $Lk and $Hk. **And it's a floor:** your September
