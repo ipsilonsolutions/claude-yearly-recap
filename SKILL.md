@@ -10,9 +10,9 @@ person's computer and turns it into slides for a Wrapped-style year in
 review: terminal habits, Cowork agent sessions, and what all of it would have
 cost at API list prices.
 
-The page is a Wrapped-style story: full-screen 9:16 screens that move
-from left to right, with progress bars along the top, bold color blocks,
-big type and numbers that count up. Build it from
+The page is a Wrapped-style story: full-screen screens that move from
+left to right, with progress bars along the top, a pause button, bold
+gradient themes, big type, column charts and numbers that count up. Build it from
 `assets/wrapped-template.html` and do not restyle it. If a
 `my-year-wrapped` skill is available, use it for the chat-history
 findings and add them as extra screens in the same template.
@@ -82,9 +82,12 @@ python3 scripts/api_cost.py usage.json
 1. Follow `references/slides.md`: which screens to make, the fields each
    screen type takes, what goes on the cost screen, the privacy rules and
    the voice.
-2. Copy `assets/wrapped-template.html`. Replace only the JSON inside
-   `<script id="wrapped-data">`. Leave the CSS and JavaScript alone.
-3. The JSON must stay valid, and no string may contain `</script`.
+2. Copy `assets/wrapped-template.html`. Replace only the `WRAPPED`
+   object near the bottom. Leave the CSS and the rest of the JavaScript
+   alone.
+3. The object must stay valid JSON, and no string may contain `</script`.
+   Every string is escaped; `**bold**` and `\n` line breaks are the only
+   markup.
 
 ## 5. Check and deliver
 

@@ -2,49 +2,71 @@
 
 ## The screens
 
-The page is `assets/wrapped-template.html`. It reads one JSON object:
-`{"brand": "Claude Wrapped 2026", "slides": [ ... ]}`. Each slide picks a
-`type`. Colors rotate on their own; set `"palette": 0` to `7` to choose
-one. Set `"duration"` in milliseconds to change how long a screen stays
-up before it moves on (default 7000). `**bold**` works in `body`.
-Any value such as `"$26,000"`, `"8.4B"` or `"95%"` counts up from zero.
+The page is `assets/wrapped-template.html`. Fill in its `WRAPPED` object:
+
+```json
+{"page_title": "Sam × Claude: 2026 Usage Wrapped", "header": "Sam × Claude",
+ "seconds_per_slide": 8, "slides": [ ... ]}
+```
+
+Each slide has a `type` and a `theme`. `body` is a list of paragraphs.
+`**bold**` and `\n` work in every string. Numbers such as `"5,268"`,
+`"$24,000"`, `"24.0B"` or `"95.5%"` in `number` and grid `big` fields
+count up from zero.
 
 | Type | Fields |
 |---|---|
-| `intro` | `kicker`, `title`, `body` |
-| `terminal` | `kicker`, `title`, `lines: [{"meta"}, {"prompt"}]`, `grid` |
-| `stats` | `kicker`, `title`, `body`, `grid: [[label, value]]` (2 or 4 cells), `note` |
-| `toplist` | `kicker`, `title`, `items: [{"name", "value"}]` (up to 5, ranked) |
-| `bars` | `kicker`, `title`, `body`, `bars: [{"label", "value", "display"?}]` (longest bar is highlighted) |
-| `termquotes` | `kicker`, `title`, `body`, `quotes: [string]` (up to 4) |
-| `bignumber` | `kicker`, `value`, `title`, `body`, `grid`, `note` |
-| `summary` | `title`, `rows: [[label, value]]` (up to 10), `footer` |
+| `title` | `kicker`, `title`, `body`, `note` |
+| `bignum` | `kicker`, `number`, `title`, `chart: [[label, value]]` (column chart, peak highlighted), `body`, `grid`, `note` |
+| `stats` | `kicker`, `number` (optional), `title`, `body`, `grid: [{"big", "label"}]` (2 or 4 cells), `note` |
+| `terminal` | `kicker`, `title`, `lines: [{"text"}, {"prompt": true, "text"}]` (a prompt with no text shows a cursor), `body`, `grid` |
+| `termquotes` | `kicker`, `title`, `quotes: [{"text", "caption"}]` (up to 4), `body` |
+| `quotes` | `kicker`, `title`, `quotes: [{"text", "caption"}]`, `body` |
+| `quote` | `kicker`, `title`, `quote`, `caption`, `big: false` for a smaller quote, `body` |
+| `spotlight` | `kicker`, `name`, `sub`, `body` (one big centered name) |
+| `ranked` | `kicker`, `title`, `items: [{"title", "sub"}]` (up to 5), `note` |
+| `timeline` | `kicker`, `title`, `items: [{"time", "text"}]` |
+| `eras` | `kicker`, `title`, `eras: [{"when", "name", "desc"}]` |
+| `strike` | `kicker`, `title`, `body`, `struck: [string]`, `winner` |
+| `chips` | `kicker`, `title`, `chips: [string]`, `body` |
+| `persona` | `kicker`, `name`, `body`, `traits: [string]` |
+| `card` | `kicker`, `title`, `rows: [[label, value]]` (up to 10), `outro`, `footnote` (the closing card, with a replay button) |
+
+Themes: dark `sunset`, `forest`, `violet`, `hot`, `black`, `navy`,
+`night`, `charcoal`, `orange`, `dusk`, `prism`, `terminal`, `terminal2`,
+`ink`; light `sun`, `mint`, `cream`, `sky`, `blush`, `termlight`. Do not
+put two screens with the same theme next to each other. Use `terminal`
+and `termlight` for Claude Code screens, `prism` for the personality and
+`ink` for the closing card.
 
 Make these screens, in this order, and drop any the data cannot support.
-Chat-history screens from `my-year-wrapped`, if any, go between 1 and 2.
+Chat-history screens from `my-year-wrapped`, if any, go after 2.
 
 | # | Type | What goes on it | Comes from |
 |---|---|---|---|
-| 1 | `intro` | "Your YEAR with Claude." One line that sets the tone. | |
-| 2 | `terminal` | "Plot twist: you lived in the terminal." The first prompt of the year as a terminal line, with date, time and folder in `meta`. Grid: sessions, prompts. | `claude_code.first_prompt`, `.sessions`, `.prompts` |
-| 3 | `toplist` | The busiest folders or projects, ranked, with prompt counts. | `.projects` |
-| 4 | `bars` | When they work: prompts by hour or by month, 4 to 7 bars. Title names the peak. | `.by_hour`, `.by_month` |
-| 5 | `stats` | Shell commands run, the biggest day, prompts after 11pm, and one line comparing the top tool in chat with the top word in the terminal. | `.top_days`, `.after_23_before_6`, `.word_counts` |
-| 6 | `termquotes` | Title from a count, for example "N pleases. M thank-yous." Up to 4 short prompts that show how they work. The latest finish in the body. | `.please`, `.thanks`, `.short_prompts`, `.samples`, `.latest_finish` |
-| 7 | `stats` | Cowork, if they used it: agent prompts, sessions, first and last date. Leave it out if the numbers are small. | `desktop_agent` |
-| 8 | `bignumber` | The cost screen (below). | `api_cost.py` output |
-| 9 | `summary` | The closing card. Add the row `["At API prices", "~$X (est.)"]`. Drop a row rather than shrink the text. | all of the above |
+| 1 | `title` | "NAME, your usage is wrapped." The date range and one line on what is inside. | `claude_code.first_prompt`, `.last_prompt` |
+| 2 | `bignum` | Total prompts, with a month-by-month chart. The note names the peak month and the quietest one. | `.prompts`, `.by_month`, `desktop_agent.prompts_by_month` |
+| 3 | `terminal` | "Plot twist: you lived in the terminal." The first prompt of the year, with date, time and folder. Grid: sessions, prompts. | `claude_code.first_prompt`, `.sessions`, `.prompts` |
+| 4 | `spotlight` | The busiest project, with its prompt count and share. | `.projects` |
+| 5 | `ranked` | The tools and names they typed most. | `.word_counts` |
+| 6 | `stats` | Night shift: share of prompts after 18:00, latest finish, busiest weekday, biggest day. | `.after_18_before_6`, `.after_23_before_6`, `.latest_finish`, `.by_weekday`, `.top_days` |
+| 7 | `termquotes` | "N pleases.\nM thank-yous." Up to 4 short prompts that show how they work. | `.please`, `.thanks`, `.short_prompts`, `.samples` |
+| 8 | `stats` | The longest session, if the stats cache has one. | `cli_stats_cache.longest_session` |
+| 9 | `stats` | Cowork, if they used it: agent prompts, sessions, first date, peak month. | `desktop_agent` |
+| 10 | `stats` | The cost screen (below). | `api_cost.py` output |
+| 11 | `ranked` | Where the money would go: the top 5 models by cost, with tokens. | `api_cost.py` `by_model` |
+| 12 | `persona` | A personality name with 3 or 4 traits, each backed by a number above. | all of the above |
+| 13 | `card` | The closing card. Include `["At API prices", "~$X (est.)"]`. Drop a row rather than shrink the text. The footnote says what the data does not cover. | all of the above |
 
 ### The cost screen
 
-- **Value:** the rounded midpoint, for example `"$12,000"`. It counts up.
+- **Theme:** `hot`. **Kicker:** "The bill you did not get".
 - **Title:** "About $X at API prices." Round the midpoint: "$12,000", not "$11,857".
 - **Body (one sentence):** the range, and why it is a floor. For example:
   "Somewhere between $Lk and $Hk. **And it's a floor:** your September
   terminal logs are gone."
 - **Grid (4 cells):** total tokens ("8.4B"), cache-read share ("95%"), the most
-  expensive model ("$5k+ on one model alone"), and one human number, such
-  as the longest session in days or the cost per prompt.
+  expensive model ("$5k+ on one model alone"), and cost per prompt.
 - **Note:** "Today's API list prices for each model you used. Chats in the
   app not included."
 - Never call it "what you spent" or "what you owe".

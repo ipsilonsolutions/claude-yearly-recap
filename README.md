@@ -42,9 +42,10 @@ hours, how often you say please, and a token bill you never had to pay.
 
 Claude builds one self-contained HTML page from
 `assets/wrapped-template.html`: full-screen story screens that move from
-left to right, with progress bars, bold color blocks and numbers that
-count up. Tap the right side or swipe to go forward, tap the left side to
-go back, hold to pause. Arrow keys and the space bar work on a computer.
+left to right, with progress bars, gradient themes, column charts, a
+personality screen, a closing summary card and numbers that count up. Tap
+the right side or swipe to go forward, tap the left side to go back, and
+use the button to pause. Arrow keys and the space bar work on a computer.
 Open the template in a browser to see it with demo data.
 
 It works well next to a chat-history Wrapped skill such as

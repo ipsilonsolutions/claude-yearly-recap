@@ -5,337 +5,313 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Your year with Claude</title>
 <style>
-/*
-  Wrapped-style story player. One self-contained page, no network requests.
-  To use it: replace the JSON inside <script id="wrapped-data"> and nothing else.
-  Slide types and fields are documented in references/slides.md.
-*/
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { height: 100%; background: #000; overflow: hidden; }
-body {
-  display: grid; place-items: center;
-  font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -webkit-tap-highlight-color: transparent;
-  user-select: none; -webkit-user-select: none;
-}
-.stage {
-  position: relative; overflow: hidden;
-  width: 100vw; height: 100dvh;
-  container-type: size;
-  touch-action: pan-y;
-}
-/* On a phone the story fills the screen. Wider screens get a 9:16 card. */
-@media (min-width: 700px) { .stage { border-radius: 2.2cqw; height: min(96dvh, calc(100vw * 16 / 9)); width: min(100vw, calc(96dvh * 9 / 16)); } }
+  /*
+    Wrapped-style story player. One self-contained page, no network requests.
+    To use it: replace the WRAPPED object in the <script> at the bottom and nothing else.
+    Slide types, fields and themes are documented in references/slides.md.
+  */
+  :root{--ink:#0d0b10;--paper:#fff8ef;--hot:#ff4f6d;--sun:#ffc83d;--mint:#3ee0b1;--sky:#5aa9ff;--violet:#8b5cf6;--clay:#d97757;--term:#c8ffd9}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#050407;color:var(--paper);font-family:"Helvetica Neue",Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+  .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  .deck{position:relative;width:min(100vw,460px);height:min(100dvh,860px);border-radius:22px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6);background:var(--ink);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  @media (max-width:520px){.deck{width:100vw;height:100dvh;border-radius:0}}
 
-/* Progress bars */
-.progress { position: absolute; z-index: 5; top: 2.6cqw; left: 3cqw; right: 3cqw; display: flex; gap: 1cqw; }
-.progress i { flex: 1; height: 0.8cqw; min-height: 2px; border-radius: 1cqw; background: rgba(255,255,255,.35); overflow: hidden; }
-.progress b { display: block; height: 100%; width: 0; background: #fff; border-radius: inherit; }
-.progress.dark i { background: rgba(0,0,0,.25); }
-.progress.dark b { background: #111; }
-.brand { position: absolute; z-index: 5; top: 5.4cqw; left: 3.4cqw; font-weight: 800; font-size: 3.2cqw; letter-spacing: -.01em; color: var(--fg, #fff); opacity: .9; }
-.paused { position: absolute; z-index: 5; top: 5cqw; right: 3.4cqw; font-size: 3cqw; font-weight: 700; color: var(--fg, #fff); opacity: 0; transition: opacity .2s; }
-.stage.is-paused .paused { opacity: .85; }
+  /* Progress bars and header */
+  .bars{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:4px;z-index:20}
+  .bar{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.28);overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:#fff}
+  .top{position:absolute;top:24px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;z-index:20;font-size:12px;font-weight:700;letter-spacing:.04em}
+  .top .who{display:flex;align-items:center;gap:8px}
+  .dot{width:22px;height:22px;border-radius:50%;background:conic-gradient(var(--clay),var(--sun),var(--hot),var(--clay))}
+  .ctrl{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;font:inherit;font-size:11px;padding:5px 10px;cursor:pointer}
+  .deck.light .top{color:var(--ink)} .deck.light .bar{background:rgba(13,11,16,.2)} .deck.light .bar i{background:var(--ink)}
+  .deck.light .ctrl{color:var(--ink);border-color:rgba(13,11,16,.4);background:rgba(255,255,255,.3)} .deck.light .hint{color:var(--ink)}
+  .hint{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:11px;opacity:.55;z-index:15;pointer-events:none;transition:opacity .3s}
+  .hint.hide{opacity:0}
 
-/* Track: screens sit side by side and slide left to right */
-.track { display: flex; height: 100%; transition: transform .65s cubic-bezier(.7,0,.2,1); will-change: transform; }
-.track.dragging { transition: none; }
-.slide {
-  position: relative; flex: 0 0 100%; height: 100%; overflow: hidden;
-  background: var(--bg); color: var(--fg);
-  display: flex; flex-direction: column; justify-content: center;
-  padding: 16cqw 7cqw 10cqw;
-}
-.slide > * { position: relative; z-index: 2; }
+  /* Track: screens sit side by side and slide from left to right */
+  .track{display:flex;height:100%;transition:transform .6s cubic-bezier(.7,0,.2,1);will-change:transform}
+  .track.dragging{transition:none}
+  .slide{position:relative;flex:0 0 100%;height:100%;padding:78px 26px 34px;display:flex;flex-direction:column;overflow:hidden}
+  .slide > *{position:relative;z-index:2}
 
-/* Type */
-.kicker { font-size: 3.6cqw; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 3cqw; }
-.title { font-size: 10.5cqw; font-weight: 900; line-height: .98; letter-spacing: -.045em; }
-.title.xl { font-size: 15cqw; }
-.body { font-size: 4.6cqw; font-weight: 600; line-height: 1.25; margin-top: 4.5cqw; letter-spacing: -.01em; }
-.body strong { font-weight: 900; }
-.note { font-size: 3cqw; font-weight: 600; opacity: .75; margin-top: 5cqw; line-height: 1.3; }
-.big { font-size: 25cqw; font-weight: 900; letter-spacing: -.06em; line-height: .9; color: var(--accent); margin: 2cqw 0 1cqw; white-space: nowrap; }
+  /* Type */
+  .k{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+  h1,h2{font-weight:900;letter-spacing:-.035em;line-height:.92}
+  h1{font-size:clamp(46px,13vw,64px)} h2{font-size:clamp(32px,9vw,44px)}
+  .huge{font-size:clamp(96px,30vw,160px);font-weight:900;letter-spacing:-.06em;line-height:.85;white-space:nowrap;margin-bottom:8px}
+  p{font-size:16.5px;line-height:1.38;font-weight:500}
+  .sm{font-size:13.5px;line-height:1.35;opacity:.82}
+  .mt{margin-top:14px}.mt2{margin-top:24px}.mta{margin-top:auto;padding-top:12px}
+  b{font-weight:800}
+  .center{text-align:center}
+  .quote{font-size:21px;font-weight:800;line-height:1.15}
+  .quote small{display:block;font-size:12px;font-weight:600;opacity:.75;margin-top:5px}
 
-/* Grid of stats */
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5cqw 4cqw; margin-top: 7cqw; }
-.grid .v { font-size: 8.4cqw; font-weight: 900; letter-spacing: -.04em; line-height: 1; }
-.grid .l { font-size: 3.4cqw; font-weight: 700; margin-top: 1.2cqw; opacity: .85; line-height: 1.2; }
+  /* Entrance animations, replayed each time a screen becomes active */
+  .a{opacity:0;transform:translateY(22px)}
+  .on .a{animation:up .7s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--d,0) * 140ms + 250ms)}
+  @keyframes up{to{opacity:1;transform:none}}
+  .pop{opacity:0}
+  .on .pop{animation:pop .8s cubic-bezier(.2,1.4,.4,1) forwards;animation-delay:calc(var(--d,0) * 140ms + 250ms)}
+  @keyframes pop{0%{opacity:0;transform:scale(.6) rotate(-6deg)}100%{opacity:1;transform:none}}
+  .blob{position:absolute;border-radius:50%;z-index:1;opacity:.5;pointer-events:none}
+  .spin{animation:spin 40s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+  .float{animation:float 9s ease-in-out infinite}@keyframes float{50%{transform:translateY(-18px) scale(1.05)}}
 
-/* Ranked list */
-.list { margin-top: 6cqw; display: flex; flex-direction: column; gap: 3.6cqw; }
-.row { display: flex; align-items: center; gap: 4cqw; }
-.row .n { font-size: 11cqw; font-weight: 900; width: 9cqw; letter-spacing: -.05em; color: var(--accent); line-height: 1; }
-.row .t { flex: 1; min-width: 0; }
-.row .name { font-size: 5.6cqw; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row .val { font-size: 3.6cqw; font-weight: 600; opacity: .8; margin-top: .6cqw; }
+  /* Themes */
+  .t-sunset{background:radial-gradient(120% 80% at 10% 0%,#ff7a59 0%,transparent 55%),radial-gradient(120% 90% at 100% 100%,#8b5cf6 0%,transparent 60%),#1a0f2a}
+  .t-sun{background:var(--sun);color:var(--ink)}
+  .t-forest{background:linear-gradient(160deg,#0f3b2e,#0b1f2f 70%)}
+  .t-violet{background:var(--violet)}
+  .t-hot{background:linear-gradient(180deg,#ff4f6d,#c2185b)}
+  .t-black{background:#101010}
+  .t-navy{background:linear-gradient(170deg,#1b2a6b,#0a0f2a)}
+  .t-night{background:radial-gradient(90% 60% at 80% 10%,#2b2f77 0%,transparent 70%),#07081a}
+  .t-mint{background:var(--mint);color:var(--ink)}
+  .t-cream{background:var(--paper);color:var(--ink)}
+  .t-charcoal{background:#1f1f1f}
+  .t-orange{background:linear-gradient(160deg,#ff9a3c,#ff4f6d)}
+  .t-dusk{background:linear-gradient(180deg,#141428,#2b1846)}
+  .t-sky{background:var(--sky);color:var(--ink)}
+  .t-blush{background:#ffdfe6;color:var(--ink)}
+  .t-prism{background:conic-gradient(from 200deg at 70% 30%,#d97757,#ffc83d,#ff4f6d,#8b5cf6,#d97757)}
+  .t-terminal{background:#0b0f0c;color:var(--term)}
+  .t-terminal2{background:linear-gradient(165deg,#0f2a1a,#081410)}
+  .t-termlight{background:var(--term);color:var(--ink)}
+  .t-ink{background:#0d0b10}
 
-/* Bars */
-.bars { margin-top: 6cqw; display: flex; flex-direction: column; gap: 2.6cqw; }
-.bar { display: grid; grid-template-columns: 15cqw 1fr; align-items: center; gap: 3cqw; font-size: 3.6cqw; font-weight: 800; }
-.bar .track-b { height: 6cqw; }
-.bar .fill { height: 100%; width: 0; background: var(--accent); border-radius: 0 1.4cqw 1.4cqw 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 1.6cqw; font-size: 3.2cqw; color: var(--bg); white-space: nowrap; transition: width 1.1s cubic-bezier(.2,.8,.2,1); }
-.bar.top .fill { background: var(--fg); }
+  /* Column chart */
+  .chart{display:flex;align-items:flex-end;gap:5px;height:180px;margin-top:20px}
+  .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;min-width:0}
+  .col .v{font-size:11px;font-weight:800}
+  .col .b{width:100%;border-radius:6px 6px 3px 3px;background:var(--mint);height:0;transition:height 1s cubic-bezier(.2,.8,.2,1)}
+  .col.max .b{background:var(--sun)}
+  .col .m{font-size:10.5px;font-weight:700;opacity:.75}
+  .t-mint .col .b,.t-sky .col .b,.t-cream .col .b{background:var(--ink)} .t-mint .col.max .b,.t-sky .col.max .b,.t-cream .col.max .b{background:var(--hot)}
 
-/* Quotes */
-.quotes { margin-top: 6cqw; display: flex; flex-direction: column; gap: 3.4cqw; }
-.quote { align-self: flex-start; max-width: 92%; background: var(--fg); color: var(--bg); font-size: 4.4cqw; font-weight: 700; line-height: 1.2; padding: 3cqw 4cqw; border-radius: 4cqw 4cqw 4cqw 1cqw; }
-.quote:nth-child(even) { align-self: flex-end; background: var(--accent); border-radius: 4cqw 4cqw 1cqw 4cqw; }
+  /* Ranked list */
+  .rank{list-style:none;margin-top:20px;display:flex;flex-direction:column;gap:11px}
+  .rank li{display:flex;align-items:center;gap:14px}
+  .rank .n{font-size:34px;font-weight:900;min-width:34px;letter-spacing:-.04em}
+  .rank .t{font-size:22px;font-weight:900;letter-spacing:-.02em;line-height:1}
+  .rank .s{font-size:12.5px;font-weight:600;opacity:.8;margin-top:3px}
+  .rank li:first-child .t{font-size:28px}
 
-/* Terminal window */
-.term { margin-top: 6cqw; background: #0d0d12; color: #e8e8ee; border-radius: 3cqw; overflow: hidden; box-shadow: 0 3cqw 0 rgba(0,0,0,.25); }
-.term .bar-t { display: flex; gap: 1.6cqw; padding: 2.6cqw 3cqw; background: #1d1d26; }
-.term .bar-t span { width: 2.4cqw; height: 2.4cqw; border-radius: 50%; background: #444; }
-.term .bar-t span:nth-child(1) { background: #ff5f57; } .term .bar-t span:nth-child(2) { background: #febc2e; } .term .bar-t span:nth-child(3) { background: #28c840; }
-.term pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 3.6cqw; line-height: 1.45; padding: 3.6cqw 4cqw 4.4cqw; white-space: pre-wrap; word-break: break-word; }
-.term .meta { color: #8b8ba0; }
-.term .ps { color: var(--accent); font-weight: 700; }
-.term .cursor { display: inline-block; width: 2cqw; height: 4cqw; background: #e8e8ee; vertical-align: -.6cqw; animation: blink 1s steps(1) infinite; }
-@keyframes blink { 50% { opacity: 0; } }
+  /* Timeline */
+  .tl{margin-top:20px;display:flex;flex-direction:column;gap:9px;border-left:2px solid rgba(255,255,255,.3);padding-left:16px}
+  .tl div{position:relative;font-size:14.5px;font-weight:600;line-height:1.25}
+  .tl div::before{content:"";position:absolute;left:-22px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--sun)}
+  .tl time{font-weight:900;margin-right:6px;color:var(--sun)}
 
-/* Summary card */
-.card { background: var(--card); color: var(--cardfg); border-radius: 4cqw; padding: 8cqw 6cqw 6cqw; overflow: hidden; position: relative; box-shadow: 0 2.4cqw 0 rgba(0,0,0,.25); }
-.card .title { font-size: 8.4cqw; }
-.card .rows { display: grid; grid-template-columns: 1fr 1fr; gap: 4.2cqw 4cqw; margin-top: 6cqw; }
-.card .k { font-size: 3cqw; font-weight: 700; opacity: .7; text-transform: uppercase; letter-spacing: .04em; }
-.card .v { font-size: 5.2cqw; font-weight: 900; letter-spacing: -.03em; line-height: 1.05; margin-top: .8cqw; word-break: break-word; }
-.card .foot { margin-top: 7cqw; padding-top: 4cqw; border-top: .5cqw solid currentColor; font-size: 3.2cqw; font-weight: 800; display: flex; justify-content: space-between; gap: 3cqw; }
-.card .dot { position: absolute; right: -8cqw; top: -8cqw; width: 28cqw; height: 28cqw; border-radius: 50%; background: var(--bg); opacity: .9; }
-.card > :not(.dot) { position: relative; }
+  /* Stat cells */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+  .cell{background:rgba(0,0,0,.2);border-radius:16px;padding:13px}
+  .cell .big{font-size:32px;font-weight:900;letter-spacing:-.04em;line-height:1}
+  .cell .lbl{font-size:12.5px;font-weight:600;line-height:1.25;margin-top:5px;opacity:.92}
+  .t-terminal .cell{background:rgba(200,255,217,.08)} .t-terminal .cell .big{color:var(--mint)}
+  .t-sun .cell,.t-mint .cell,.t-cream .cell,.t-sky .cell,.t-blush .cell,.t-termlight .cell{background:rgba(13,11,16,.08)}
 
-/* Decorative shapes */
-.shape { position: absolute; z-index: 1; pointer-events: none; }
-.circle { border-radius: 50%; background: var(--accent); }
-.ring { border-radius: 50%; border: 5cqw solid var(--accent); }
-.shape svg { width: 100%; height: 100%; display: block; }
+  /* Strike-through list */
+  .strike{margin-top:18px;display:flex;flex-direction:column;gap:8px}
+  .strike div{font-size:17px;font-weight:700;padding:9px 12px;border-radius:12px;background:rgba(0,0,0,.07)}
+  .strike .x{text-decoration:line-through;text-decoration-thickness:3px;text-decoration-color:var(--hot)}
+  .on .strike .x.a{animation-name:upfade}@keyframes upfade{to{opacity:.7;transform:none}}
+  .strike .ok{background:var(--ink);color:var(--sun);font-size:20px}
 
-/* Entrance animations, replayed each time a slide becomes active */
-.slide .in { opacity: 0; transform: translateY(6cqw); }
-.slide.active .in { animation: rise .7s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(var(--d, 0) * 110ms + 150ms); }
-@keyframes rise { to { opacity: 1; transform: none; } }
-.slide .row.in, .slide .quote.in { transform: translateX(12cqw); }
-.slide .shape { opacity: 0; transform: scale(.3) rotate(-40deg); }
-.slide.active .shape { animation: pop 1s cubic-bezier(.2,1.4,.4,1) forwards, drift 9s ease-in-out 1s infinite alternate; animation-delay: calc(var(--d, 0) * 120ms), calc(var(--d, 0) * 120ms + 1s); }
-@keyframes pop { to { opacity: 1; transform: scale(1) rotate(0); } }
-@keyframes drift { from { translate: 0 0; rotate: 0deg; } to { translate: 3cqw -4cqw; rotate: 14deg; } }
+  /* Eras */
+  .eras{margin-top:16px;display:flex;flex-direction:column;gap:9px}
+  .era{border-radius:14px;padding:10px 13px;background:rgba(255,255,255,.08);border-left:5px solid var(--c)}
+  .era .h{font-size:15.5px;font-weight:900}
+  .era .w{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--c)}
+  .era .d{font-size:12.5px;line-height:1.3;opacity:.85;margin-top:3px}
 
-@media (prefers-reduced-motion: reduce) {
-  .track, .bar .fill { transition: none; }
-  .slide .in, .slide .shape, .slide.active .in, .slide.active .shape { animation: none; opacity: 1; transform: none; }
-}
+  /* Chips, traits */
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .chip{background:var(--ink);color:var(--paper);border-radius:999px;padding:8px 13px;font-size:14px;font-weight:700}
+  .traits{list-style:none;display:flex;flex-direction:column;gap:8px;font-weight:700;font-size:15px}
+  .traits li::before{content:"● "}
+
+  /* Terminal */
+  .term{margin-top:16px;background:rgba(0,0,0,.45);border:1px solid rgba(200,255,217,.25);border-radius:12px;padding:12px 14px;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13.5px;line-height:1.55;color:var(--term);word-break:break-word}
+  .term .pr{color:var(--mint)} .term .dim{opacity:.55}
+  .cur{display:inline-block;width:8px;height:15px;background:var(--term);vertical-align:-2px;animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+  .tq{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:15px;font-weight:700;background:var(--ink);color:var(--term);border-radius:10px;padding:9px 12px;margin-top:9px}
+  .tq small{display:block;font-family:"Helvetica Neue",Inter,system-ui,sans-serif;font-size:11.5px;font-weight:600;color:var(--paper);opacity:.7;margin-top:3px}
+
+  /* Summary card */
+  .card{margin-top:6px;border-radius:22px;padding:20px 18px;background:linear-gradient(150deg,#d97757,#ff4f6d 45%,#8b5cf6);color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+  .card .ttl{font-size:30px;font-weight:900;letter-spacing:-.03em;line-height:1;margin-bottom:10px}
+  .card .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.25);font-size:14px}
+  .card .row:last-child{border-bottom:0}
+  .card .row span:first-child{opacity:.85;font-weight:600} .card .row span:last-child{font-weight:900;text-align:right}
+  .replay{margin-top:14px;align-self:center;background:var(--paper);color:var(--ink);border:0;border-radius:999px;padding:11px 20px;font:inherit;font-weight:800;cursor:pointer}
+
+  @media (max-height:760px){
+    .slide{padding-top:62px;padding-bottom:22px}
+    h2{font-size:30px} p{font-size:14.5px} .huge{font-size:92px}
+    .grid{gap:8px;margin-top:12px} .cell{padding:10px 11px} .cell .big{font-size:25px} .cell .lbl{font-size:11.5px}
+    .card{padding:14px 15px} .card .row{padding:5px 0;font-size:12.5px}
+    .tq{font-size:13.5px;padding:7px 10px} .term{font-size:12.5px} .chart{height:150px}
+    .rank{gap:8px} .rank .t{font-size:19px} .rank li:first-child .t{font-size:24px}
+  }
+  @media (prefers-reduced-motion:reduce){.track{transition:none}.a,.on .a,.pop,.on .pop{animation:none;opacity:1;transform:none}.spin,.float,.cur{animation:none}.col .b{transition:none}}
 </style>
 </head>
 <body>
-<main class="stage" id="stage" aria-roledescription="carousel">
-  <div class="progress" id="progress"></div>
-  <div class="brand" id="brand"></div>
-  <div class="paused" aria-hidden="true">Paused</div>
+<div class="stage"><div class="deck" id="deck" aria-roledescription="carousel">
+  <div class="bars" id="bars"></div>
+  <div class="top"><div class="who"><span class="dot"></span><span id="who"></span></div><button class="ctrl" id="pp" type="button">❚❚ Pause</button></div>
   <div class="track" id="track"></div>
-</main>
-
-<!-- Replace this JSON with the person's own data. Every number must come from the scripts' output. -->
-<script id="wrapped-data" type="application/json">
-{
-  "brand": "Claude Wrapped 2026",
-  "slides": [
-    {"type": "intro", "kicker": "Demo data", "title": "Your 2026 with Claude.", "body": "You typed. It shipped. Let's look at the receipts."},
-    {"type": "terminal", "kicker": "Plot twist", "title": "You lived in the terminal.", "lines": [{"meta": "Jan 6, 09:14 · ~/dev/website"}, {"prompt": "fix the build, it worked yesterday"}], "grid": [["Sessions", "389"], ["Prompts", "3,439"]]},
-    {"type": "toplist", "kicker": "Your top projects", "title": "Where you spent the year.", "items": [{"name": "a billing repo", "value": "1,204 prompts"}, {"name": "website", "value": "611 prompts"}, {"name": "data pipeline", "value": "388 prompts"}, {"name": "dotfiles", "value": "102 prompts"}, {"name": "side project", "value": "64 prompts"}]},
-    {"type": "bars", "kicker": "Night shift", "title": "You peaked at 11pm.", "bars": [{"label": "9am", "value": 120}, {"label": "2pm", "value": 210}, {"label": "6pm", "value": 260}, {"label": "11pm", "value": 340}, {"label": "2am", "value": 90}]},
-    {"type": "termquotes", "title": "212 pleases. 87 thank-yous.", "body": "Latest finish: **3:41am**, on a Tuesday.", "quotes": ["pls just make the tests pass", "ok now do it properly", "ship it", "thank you, that was perfect"]},
-    {"type": "bignumber", "kicker": "At API prices", "value": "$47", "title": "About $47 at API prices.", "body": "Somewhere between $44 and $52. **And it's a floor:** your September logs are gone.", "grid": [["Total tokens", "53.6M"], ["Cache reads", "96%"], ["Top model", "$31 on one"], ["Per prompt", "$0.01"]], "note": "Today's API list prices for each model you used. Chats in the app not included."},
-    {"type": "summary", "title": "My 2026 with Claude", "rows": [["Prompts", "3,439"], ["Sessions", "389"], ["Top project", "billing"], ["Peak hour", "11pm"], ["Pleases", "212"], ["At API prices", "~$47 (est.)"]], "footer": "Made with usage-wrapped"}
-  ]
-}
-</script>
-
+  <div class="hint" id="hint">tap or swipe → next · ← back · space to pause</div>
+</div></div>
 <script>
-(() => {
-  const data = JSON.parse(document.getElementById('wrapped-data').textContent);
-  const PALETTES = [
-    { bg: '#2D46FF', fg: '#FFFFFF', accent: '#F3FF4A' },
-    { bg: '#FF4FA0', fg: '#1A0B3B', accent: '#FFFFFF' },
-    { bg: '#C6F432', fg: '#121212', accent: '#6A2BFF' },
-    { bg: '#FF6B1A', fg: '#1B0F3D', accent: '#FFE8D6' },
-    { bg: '#1A0B3B', fg: '#FFFFFF', accent: '#FF4FA0' },
-    { bg: '#00D1B2', fg: '#14002B', accent: '#FFFFFF' },
-    { bg: '#7C3AED', fg: '#F5FF7A', accent: '#F5FF7A' },
-    { bg: '#FFE14D', fg: '#121212', accent: '#FF3D2E' }
-  ];
+// Replace this object with the person's own data. Every number must come from the scripts' output.
+// Every string is escaped. **bold** and line breaks (\n) are the only markup.
+const WRAPPED = {
+  "page_title": "Your 2026 with Claude",
+  "header": "You × Claude",
+  "seconds_per_slide": 8,
+  "slides": [
+    {"type": "title", "theme": "sunset", "kicker": "Demo data · your 2026 with Claude", "title": "Your year\nis wrapped.", "body": ["Jan 6 → Dec 4. The terminal, the agent sessions, and what all of it would cost at API prices."], "note": "Tap right for next, left for back. Arrow keys work too."},
+    {"type": "bignum", "theme": "forest", "kicker": "You prompted Claude", "number": "3,439", "title": "times this year.", "chart": [["Jan", 120], ["Feb", 210], ["Mar", 260], ["Apr", 340], ["May", 300], ["Jun", 90], ["Jul", 410], ["Aug", 520], ["Sep", 380], ["Oct", 360], ["Nov", 330], ["Dec", 119]], "note": "**August was your peak: 520 prompts.** June had 90. Hope it was a good holiday."},
+    {"type": "terminal", "theme": "terminal", "kicker": "Claude Code", "title": "Plot twist: you lived in the terminal.", "lines": [{"text": "Jan 6 · 09:14 · ~/dev/website"}, {"prompt": true, "text": "fix the build, it worked yesterday"}, {"prompt": true}], "body": ["Your first prompt of the year was a bug report. No hello."], "grid": [{"big": "389", "label": "sessions"}, {"big": "3,439", "label": "prompts"}]},
+    {"type": "spotlight", "theme": "sun", "kicker": "Your top project", "name": "a billing repo", "sub": "1,204 terminal prompts", "body": ["That is **35% of everything** you typed into Claude Code."]},
+    {"type": "ranked", "theme": "violet", "kicker": "Your top tools", "title": "The names you typed most.", "items": [{"title": "GitHub", "sub": "191 mentions"}, {"title": "Postgres", "sub": "145 mentions"}, {"title": "Docker", "sub": "109 mentions"}, {"title": "Jira", "sub": "77 mentions"}, {"title": "Slack", "sub": "52 mentions"}], "note": "Counted in your Claude Code prompts."},
+    {"type": "stats", "theme": "night", "kicker": "Night shift", "number": "62%", "title": "of terminal prompts came after 18:00.", "body": ["2,132 of 3,439. Mornings were for meetings."], "grid": [{"big": "3:41", "label": "am. Your latest finish, Mar 12"}, {"big": "614", "label": "prompts between 23:00 and 06:00"}, {"big": "Tue", "label": "your busiest weekday"}, {"big": "96", "label": "prompts on Aug 17, your biggest day"}]},
+    {"type": "termquotes", "theme": "termlight", "kicker": "Terminal you", "title": "212 pleases.\n87 thank-yous.", "quotes": [{"text": "pls just make the tests pass", "caption": "Feb 3"}, {"text": "ok now do it properly", "caption": "Feb 3"}, {"text": "ship it", "caption": "May 19"}, {"text": "thank you, that was perfect", "caption": "Nov 30"}], "body": ["You ask politely. Then you move on."]},
+    {"type": "stats", "theme": "hot", "kicker": "The bill you did not get", "number": "$47", "title": "at API prices.", "body": ["Somewhere between $44 and $52. **And it's a floor:** your September logs are gone."], "grid": [{"big": "53.6M", "label": "tokens with a record"}, {"big": "96%", "label": "of tokens were cache reads"}, {"big": "$31", "label": "on one model alone"}, {"big": "$0.01", "label": "per prompt"}], "note": "Today's API list prices for each model you used. Chats in the app not included."},
+    {"type": "persona", "theme": "prism", "kicker": "Your Claude personality", "name": "The Polite Night Owl", "body": ["You say please, then you say ship it."], "traits": ["62% of terminal prompts after 18:00", "212 pleases, 87 thank-yous", "One billing repo, all year"]},
+    {"type": "card", "theme": "ink", "kicker": "You × Claude · 2026", "title": "Wrapped.", "rows": [["Prompts", "3,439"], ["Sessions", "389"], ["Top project", "a billing repo"], ["Top month", "August · 520"], ["After 18:00", "62% of prompts"], ["At API prices", "~$47 (est.)"], ["Personality", "The Polite Night Owl"]], "outro": "Thanks for a year of late nights. See you in 2027.", "footnote": "Built from the Claude Code and Cowork history on this computer. Not what you paid."}
+  ]
+};
+
+(function(){
+  const D = WRAPPED, LIGHT = new Set(['sun','mint','cream','sky','blush','termlight']);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const stage = document.getElementById('stage');
-  const track = document.getElementById('track');
-  const progress = document.getElementById('progress');
-  document.getElementById('brand').textContent = data.brand || '';
-
-  // Every string goes in through textContent. **bold** is the only markup supported.
-  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = String(text); return n; };
-  const rich = (tag, cls, text) => { const n = el(tag, cls); String(text || '').split('**').forEach((part, i) => n.append(i % 2 ? el('strong', null, part) : document.createTextNode(part))); return n; };
-  let delay = 0;
-  const anim = (n) => { n.classList.add('in'); n.style.setProperty('--d', delay++); return n; };
-  const countable = (n, value) => { n.textContent = String(value); n.dataset.count = String(value); return n; };
-
-  function grid(rows) {
-    const g = el('div', 'grid');
-    (rows || []).forEach(([label, value]) => { const c = anim(el('div')); c.append(countable(el('div', 'v'), value), el('div', 'l', label)); g.append(c); });
-    return g;
-  }
-  function heading(s, slide, xl) {
-    if (s.kicker) slide.append(anim(el('div', 'kicker', s.kicker)));
-    if (s.title) slide.append(anim(el('h2', 'title' + (xl ? ' xl' : ''), s.title)));
-  }
-  const svg = (inner) => { const w = el('div', 'shape'); w.innerHTML = '<svg viewBox="0 0 100 100" fill="none">' + inner + '</svg>'; return w; };
-  function decor(slide, i) {
-    const place = (n, css, d) => { Object.assign(n.style, css); n.style.setProperty('--d', d); slide.prepend(n); };
-    const v = i % 4;
-    if (v === 0) { place(el('div', 'shape circle'), { width: '70cqw', height: '70cqw', right: '-28cqw', top: '-20cqw' }, 0);
-      place(svg('<path d="M0 50 Q12 20 25 50 T50 50 T75 50 T100 50" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>'), { width: '60cqw', height: '22cqw', left: '-6cqw', bottom: '6cqw', color: 'var(--accent)' }, 2); }
-    if (v === 1) { place(el('div', 'shape ring'), { width: '56cqw', height: '56cqw', left: '-26cqw', bottom: '-30cqw' }, 0);
-      place(svg('<polygon points="50,0 61,38 100,38 68,61 79,100 50,76 21,100 32,61 0,38 39,38" fill="currentColor"/>'), { width: '30cqw', height: '30cqw', right: '6cqw', top: '13cqw', color: 'var(--accent)' }, 1); }
-    if (v === 2) { place(svg('<g stroke="currentColor" stroke-width="9">' + [10,30,50,70,90].map(x => '<line x1="' + x + '" y1="0" x2="' + (x - 20) + '" y2="100"/>').join('') + '</g>'), { width: '48cqw', height: '48cqw', right: '-10cqw', bottom: '-8cqw', color: 'var(--accent)' }, 0);
-      place(el('div', 'shape circle'), { width: '22cqw', height: '22cqw', left: '8cqw', top: '12cqw' }, 2); }
-    if (v === 3) { place(svg('<path d="M50 0 C80 0 100 20 100 50 C100 85 75 100 50 100 C20 100 0 80 0 50 C0 25 25 0 50 0Z" fill="currentColor"/>'), { width: '80cqw', height: '64cqw', left: '-30cqw', top: '-24cqw', color: 'var(--accent)' }, 0);
-      place(svg('<path d="M10 90 L50 10 L90 90" stroke="currentColor" stroke-width="8" stroke-linejoin="round"/>'), { width: '26cqw', height: '26cqw', right: '8cqw', bottom: '8cqw', color: 'var(--fg)' }, 2); }
-  }
-
-  const BUILD = {
-    intro(s, slide) { heading(s, slide, true); if (s.body) slide.append(anim(rich('p', 'body', s.body))); },
-    stats(s, slide) { heading(s, slide); if (s.body) slide.append(anim(rich('p', 'body', s.body))); slide.append(grid(s.grid)); if (s.note) slide.append(anim(el('p', 'note', s.note))); },
-    bignumber(s, slide) {
-      if (s.kicker) slide.append(anim(el('div', 'kicker', s.kicker)));
-      slide.append(anim(countable(el('div', 'big'), s.value)));
-      if (s.title) slide.append(anim(el('h2', 'title', s.title)));
-      if (s.body) slide.append(anim(rich('p', 'body', s.body)));
-      if (s.grid) slide.append(grid(s.grid));
-      if (s.note) slide.append(anim(el('p', 'note', s.note)));
-    },
-    terminal(s, slide) {
-      heading(s, slide);
-      const t = anim(el('div', 'term')); const bar = el('div', 'bar-t'); bar.append(el('span'), el('span'), el('span'));
-      const pre = el('pre');
-      (s.lines || []).forEach((ln) => {
-        if (ln.meta) pre.append(el('span', 'meta', ln.meta + '\n'));
-        if (ln.prompt) pre.append(el('span', 'ps', '> '), document.createTextNode(ln.prompt + '\n'));
-      });
-      pre.append(el('span', 'ps', '> '), el('span', 'cursor'));
-      t.append(bar, pre); slide.append(t);
-      if (s.grid) slide.append(grid(s.grid));
-    },
-    toplist(s, slide) {
-      heading(s, slide);
-      const list = el('div', 'list');
-      (s.items || []).slice(0, 5).forEach((it, i) => { const r = anim(el('div', 'row')); const t = el('div', 't'); t.append(el('div', 'name', it.name), el('div', 'val', it.value || '')); r.append(el('div', 'n', i + 1), t); list.append(r); });
-      slide.append(list);
-    },
-    bars(s, slide) {
-      heading(s, slide); if (s.body) slide.append(anim(rich('p', 'body', s.body)));
-      const max = Math.max(...(s.bars || []).map((b) => +b.value || 0), 1);
-      const wrap = el('div', 'bars');
-      (s.bars || []).forEach((b) => {
-        const row = anim(el('div', 'bar' + (+b.value === max ? ' top' : ''))); const tb = el('div', 'track-b'); const f = el('div', 'fill', b.display || b.value);
-        f.dataset.w = (Math.max(+b.value || 0, 0) / max * 100).toFixed(1) + '%'; tb.append(f); row.append(el('span', null, b.label), tb); wrap.append(row);
-      });
-      slide.append(wrap);
-    },
-    termquotes(s, slide) {
-      heading(s, slide); if (s.body) slide.append(anim(rich('p', 'body', s.body)));
-      const q = el('div', 'quotes'); (s.quotes || []).slice(0, 4).forEach((t) => q.append(anim(el('div', 'quote', t)))); slide.append(q);
-    },
-    summary(s, slide, p) {
-      slide.classList.add('summary');
-      slide.style.setProperty('--card', p.fg); slide.style.setProperty('--cardfg', p.bg);
-      const card = anim(el('div', 'card')); card.append(el('div', 'dot'), el('h2', 'title', s.title || ''));
-      const rows = el('div', 'rows'); (s.rows || []).slice(0, 10).forEach(([k, v]) => { const c = el('div'); c.append(el('div', 'k', k), el('div', 'v', v)); rows.append(c); });
-      const foot = el('div', 'foot'); foot.append(el('span', null, s.footer || ''), el('span', null, data.brand || ''));
-      card.append(rows, foot); slide.append(card);
-    }
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+  let d = 0; const A = (cls = 'a', extra = '') => `class="${cls}" style="--d:${d++};${extra}"`;
+  const ps = (arr, cls = 'mt') => (arr || []).map(t => `<p ${A('a ' + cls)}>${md(t)}</p>`).join('');
+  const kick = s => s.kicker ? `<div ${A('k a')}>${md(s.kicker)}</div>` : '';
+  const note = s => s.note ? `<p ${A('sm a mta')}>${md(s.note)}</p>` : '';
+  const grid = g => g && g.length ? `<div class="grid">${g.map(c => `<div ${A('cell a')}><div class="big" data-count="${esc(c.big)}">${md(c.big)}</div><div class="lbl">${md(c.label)}</div></div>`).join('')}</div>` : '';
+  const huge = (s, color) => `<div ${A('huge pop', 'color:' + (s.color || color))} data-count="${esc(s.number)}">${md(s.number)}</div>`;
+  const blobs = {
+    sunset: '<div class="blob spin" style="width:340px;height:340px;right:-120px;top:120px;background:conic-gradient(#ffc83d,#ff4f6d,#8b5cf6,#ffc83d)"></div><div class="blob float" style="width:160px;height:160px;left:-40px;bottom:120px;background:#3ee0b1"></div>',
+    black: '<div class="blob float" style="width:300px;height:300px;left:50%;top:150px;margin-left:-150px;background:radial-gradient(circle,#d97757,#8b5cf6 70%);opacity:.6"></div>',
+    violet: '<div class="blob spin" style="width:260px;height:260px;right:-90px;bottom:-60px;background:conic-gradient(#ffc83d,#ff4f6d,#ffc83d);opacity:.35"></div>',
+    sun: '<div class="blob float" style="width:280px;height:280px;left:-90px;bottom:-80px;background:#ff4f6d;opacity:.25"></div>',
+    hot: '<div class="blob spin" style="width:300px;height:300px;right:-130px;top:-80px;background:conic-gradient(#ffc83d,#ff9a3c,#ffc83d);opacity:.3"></div>',
+    night: '<div class="blob float" style="width:200px;height:200px;right:-50px;bottom:60px;background:radial-gradient(circle,#5aa9ff,transparent 70%);opacity:.45"></div>',
+    prism: '<div class="blob float" style="width:220px;height:220px;left:-60px;bottom:-40px;background:#0d0b10;opacity:.18"></div>'
+  };
+  const R = {
+    title: s => kick(s) + `<h1 ${A('a mt')}>${md(s.title)}</h1>` + ps(s.body, 'mt2') + note(s),
+    quote: s => kick(s) + (s.title ? `<h2 ${A('a mt')}>${md(s.title)}</h2>` : '') + `<div ${A('quote a mt2', 'font-size:' + (s.big === false ? 21 : 28) + 'px')}>“${md(s.quote)}”${s.caption ? `<small>${md(s.caption)}</small>` : ''}</div>` + ps(s.body, 'mt2') + note(s),
+    bignum: s => kick(s) + huge(s, 'var(--mint)') + (s.title ? `<h2 ${A('a', 'font-size:32px')}>${md(s.title)}</h2>` : '') + (s.chart ? `<div class="chart a" data-chart="${esc(JSON.stringify(s.chart))}" style="--d:${d++}"></div>` : '') + ps(s.body, 'mt') + grid(s.grid) + note(s),
+    ranked: s => kick(s) + (s.title ? `<h2 ${A('a mt')}>${md(s.title)}</h2>` : '') + `<ol class="rank">${(s.items || []).slice(0, 5).map((it, k) => `<li ${A('a')}><span class="n">${k + 1}</span><div><div class="t">${md(it.title)}</div>${it.sub ? `<div class="s">${md(it.sub)}</div>` : ''}</div></li>`).join('')}</ol>` + note(s),
+    spotlight: s => kick(s) + `<h1 ${A('pop center', 'margin-top:110px')}>${md(s.name)}</h1>` + (s.sub ? `<p ${A('a mt center')}>${md(s.sub)}</p>` : '') + ps(s.body, 'mt2') + note(s),
+    timeline: s => kick(s) + `<h2 ${A('a mt')}>${md(s.title)}</h2><div class="tl">${(s.items || []).map(it => `<div ${A('a')}><time>${md(it.time)}</time>${md(it.text)}</div>`).join('')}</div>` + note(s),
+    stats: s => kick(s) + (s.number ? huge(s, '#fff6c9') : '') + (s.title ? `<h2 ${A('a mt')}>${md(s.title)}</h2>` : '') + ps(s.body, 'mt2') + grid(s.grid) + note(s),
+    quotes: s => kick(s) + `<h2 ${A('a mt')}>${md(s.title)}</h2>` + (s.quotes || []).map((q, k) => `<div ${A('a ' + (k ? 'mt' : 'mt2'))}><div class="quote">“${md(q.text)}”${q.caption ? `<small>${md(q.caption)}</small>` : ''}</div></div>`).join('') + ps(s.body, 'mt2') + note(s),
+    strike: s => kick(s) + `<h2 ${A('a mt')}>${md(s.title)}</h2>` + ps(s.body, 'mt') + `<div class="strike">${(s.struck || []).map(t => `<div ${A('x a')}>${md(t)}</div>`).join('')}${s.winner ? `<div ${A('ok pop')}>${md(s.winner)} ✓</div>` : ''}</div>` + note(s),
+    eras: s => kick(s) + (s.title ? `<h2 ${A('a mt')}>${md(s.title)}</h2>` : '') + `<div class="eras">${(s.eras || []).map((e, k) => `<div ${A('era a', '--c:' + ['#ffc83d','#5aa9ff','#3ee0b1','#ff4f6d','#d97757','#8b5cf6'][k % 6])}><div class="w">${md(e.when)}</div><div class="h">${md(e.name)}</div><div class="d">${md(e.desc)}</div></div>`).join('')}</div>` + note(s),
+    chips: s => kick(s) + `<h2 ${A('a mt')}>${md(s.title)}</h2><div class="chips">${(s.chips || []).map(c => `<span ${A('chip a')}>${md(c)}</span>`).join('')}</div>` + ps(s.body, 'mt2') + note(s),
+    persona: s => kick(s) + `<h1 ${A('pop mt2')}>${md(s.name)}</h1>` + ps(s.body, 'mt2') + (s.traits ? `<ul ${A('traits a mt2')}>${s.traits.map(t => `<li>${md(t)}</li>`).join('')}</ul>` : '') + note(s),
+    terminal: s => kick(s) + `<h2 ${A('a mt')}>${md(s.title)}</h2><div ${A('term a')}>${(s.lines || []).map(l => l.prompt ? `<div><span class="pr">&gt;</span> ${l.text ? md(l.text) : '<span class="cur"></span>'}</div>` : `<div class="dim">${md(l.text)}</div>`).join('')}</div>` + ps(s.body, 'mt2') + grid(s.grid) + note(s),
+    termquotes: s => kick(s) + `<h2 ${A('a mt')}>${md(s.title)}</h2>` + (s.quotes || []).slice(0, 4).map(q => `<div ${A('tq a')}>&gt; ${md(q.text)}${q.caption ? `<small>${md(q.caption)}</small>` : ''}</div>`).join('') + ps(s.body, 'mt2') + note(s),
+    card: s => `<div ${A('k a center')}>${md(s.kicker || '')}</div><div ${A('card pop')}><div class="ttl">${md(s.title || 'Wrapped.')}</div>${(s.rows || []).slice(0, 10).map(r => `<div class="row"><span>${md(r[0])}</span><span>${md(r[1])}</span></div>`).join('')}</div>` + (s.outro ? `<p ${A('a mt2 center')}>${md(s.outro)}</p>` : '') + `<button type="button" ${A('replay a')} data-replay>↺ Play it again</button>` + (s.footnote ? `<p ${A('sm a center', 'margin-top:12px')}>${md(s.footnote)}</p>` : '')
   };
 
-  const slides = data.slides.map((s, i) => {
-    delay = 0;
-    const p = s.palette != null ? PALETTES[s.palette % PALETTES.length] : PALETTES[i % PALETTES.length];
-    const slide = el('section', 'slide');
-    slide.setAttribute('aria-roledescription', 'slide'); slide.setAttribute('aria-label', (i + 1) + ' of ' + data.slides.length);
-    slide.style.setProperty('--bg', p.bg); slide.style.setProperty('--fg', p.fg); slide.style.setProperty('--accent', p.accent);
-    slide.dataset.dark = p.fg === '#FFFFFF' || p.fg === '#F5FF7A' ? '0' : '1';
-    (BUILD[s.type] || BUILD.stats)(s, slide, p);
-    decor(slide, i);
-    track.append(slide);
-    const seg = el('i'); seg.append(el('b')); progress.append(seg);
-    return slide;
+  document.title = D.page_title || document.title;
+  document.getElementById('who').textContent = D.header || '';
+  const deck = document.getElementById('deck'), track = document.getElementById('track'), bars = document.getElementById('bars');
+  const pp = document.getElementById('pp'), hint = document.getElementById('hint');
+  const slides = D.slides.map((s, idx) => {
+    d = 0; const theme = s.theme || 'ink';
+    const sec = document.createElement('section');
+    sec.className = 'slide t-' + theme; sec.dataset.light = LIGHT.has(theme) ? '1' : '';
+    sec.setAttribute('aria-roledescription', 'slide'); sec.setAttribute('aria-label', (idx + 1) + ' of ' + D.slides.length);
+    const fn = R[s.type]; if (!fn) throw new Error('Unknown slide type ' + s.type);
+    sec.innerHTML = (blobs[theme] || '') + fn(s);
+    track.appendChild(sec);
+    const b = document.createElement('div'); b.className = 'bar'; b.innerHTML = '<i></i>'; bars.appendChild(b);
+    return sec;
   });
-  const fills = [...progress.querySelectorAll('b')];
+  const fills = [...bars.querySelectorAll('i')];
+  document.querySelectorAll('.chart').forEach(c => {
+    const data = JSON.parse(c.dataset.chart), max = Math.max(...data.map(x => x[1]), 1);
+    data.forEach(([m, v]) => { const e = document.createElement('div'); e.className = 'col' + (v === max ? ' max' : ''); e.innerHTML = `<div class="v">${esc(v)}</div><div class="b" data-h="${v / max * 100}"></div><div class="m">${esc(m)}</div>`; c.appendChild(e); });
+  });
 
-  // Counters: "$26,000", "8.4B", "95%" all count up from zero, keeping prefix, suffix and decimals.
-  function runCounters(slide) {
-    slide.querySelectorAll('[data-count]').forEach((n) => {
-      const raw = n.dataset.count; const m = raw.match(/^([^\d-]*)(-?[\d,]*\.?\d+)(.*)$/);
-      if (!m || reduced) { n.textContent = raw; return; }
-      const target = parseFloat(m[2].replace(/,/g, '')); const dec = (m[2].split('.')[1] || '').length; const commas = m[2].includes(',');
-      const fmt = (x) => { const s = x.toFixed(dec); return commas ? Number(s).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : s; };
-      const t0 = performance.now(), dur = 1300;
-      const step = (t) => { const k = Math.min((t - t0) / dur, 1); const e = 1 - Math.pow(1 - k, 3); n.textContent = m[1] + fmt(target * e) + m[3]; if (k < 1) requestAnimationFrame(step); };
+  // Numbers like "5,268", "$24,000", "24.0B", "95.5%" count up from zero, keeping prefix, suffix and decimals.
+  // Values with more than one number in them ("3:41", "Aug 17") are left as they are.
+  function countUp(s) {
+    s.querySelectorAll('[data-count]').forEach(n => {
+      const raw = n.dataset.count, m = raw.match(/^([^\d]*?)(\d[\d,]*(?:\.\d+)?)([^\d]*)$/);
+      if (!m || reduced) return;
+      const target = parseFloat(m[2].replace(/,/g, '')), dec = (m[2].split('.')[1] || '').length, commas = m[2].includes(',');
+      const fmt = x => commas ? x.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : x.toFixed(dec);
+      const t0 = performance.now() + 250, dur = 1200;
+      const step = t => { const k = Math.max(0, Math.min((t - t0) / dur, 1)), e = 1 - Math.pow(1 - k, 3); n.textContent = m[1] + fmt(target * e) + m[3]; if (k < 1) requestAnimationFrame(step); };
       n.textContent = m[1] + fmt(0) + m[3]; requestAnimationFrame(step);
     });
-    slide.querySelectorAll('.fill').forEach((f) => { f.style.width = '0'; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.width = f.dataset.w; })); });
+  }
+  function grow(s) {
+    document.querySelectorAll('.chart .b').forEach(b => b.style.height = '0');
+    s.querySelectorAll('.chart .b').forEach((b, k) => setTimeout(() => { b.style.height = b.dataset.h * 0.72 + '%'; }, reduced ? 0 : 700 + k * 70));
   }
 
-  let index = 0, elapsed = 0, last = 0, paused = false;
-  const duration = (i) => data.slides[i].duration || 7000;
-  function go(i) {
-    i = Math.max(0, Math.min(slides.length - 1, i));
-    slides[index].classList.remove('active');
-    index = i; elapsed = 0;
-    track.style.transform = 'translateX(' + (-100 * index) + '%)';
-    slides.forEach((s, k) => s.setAttribute('aria-hidden', k === index ? 'false' : 'true'));
-    const s = slides[index]; void s.offsetWidth; s.classList.add('active');
-    stage.style.setProperty('--fg', getComputedStyle(s).getPropertyValue('--fg'));
-    progress.classList.toggle('dark', s.dataset.dark === '1');
-    fills.forEach((f, k) => { f.style.width = k < index ? '100%' : '0'; });
-    runCounters(s);
-    history.replaceState(null, '', '#' + (index + 1));
+  let i = 0, elapsed = 0, last = 0, paused = false, down = null, dragging = false;
+  const DUR = (D.seconds_per_slide || 8) * 1000;
+  function show(n) {
+    n = Math.max(0, Math.min(slides.length - 1, n));
+    slides[i].classList.remove('on'); i = n; elapsed = 0;
+    track.style.transform = 'translateX(' + (-100 * i) + '%)';
+    slides.forEach((s, k) => s.setAttribute('aria-hidden', k === i ? 'false' : 'true'));
+    const s = slides[i]; void s.offsetWidth; s.classList.add('on');
+    fills.forEach((f, k) => { f.style.width = k < i ? '100%' : '0'; });
+    deck.classList.toggle('light', !!s.dataset.light);
+    hint.classList.toggle('hide', i !== 0);
+    grow(s); countUp(s);
+    history.replaceState(null, '', '#' + (i + 1));
   }
   function tick(t) {
-    if (last && !paused && index < slides.length - 1) {
-      elapsed += t - last;
-      fills[index].style.width = Math.min(elapsed / duration(index) * 100, 100) + '%';
-      if (elapsed >= duration(index)) go(index + 1);
-    } else if (index === slides.length - 1) fills[index].style.width = '100%';
+    if (last && !paused && !dragging) {
+      if (i < slides.length - 1) { elapsed += t - last; fills[i].style.width = Math.min(elapsed / DUR * 100, 100) + '%'; if (elapsed >= DUR) show(i + 1); }
+      else fills[i].style.width = '100%';
+    }
     last = t; requestAnimationFrame(tick);
   }
-  const setPaused = (v) => { paused = v; stage.classList.toggle('is-paused', v); };
+  function setPaused(p) { paused = p; pp.textContent = p ? '▶ Play' : '❚❚ Pause'; }
 
-  // Tap left third to go back, anywhere else to go forward. Swipe sideways. Hold to pause.
-  let down = null, holdTimer = null, held = false;
-  stage.addEventListener('pointerdown', (e) => {
-    down = { x: e.clientX, y: e.clientY }; held = false;
-    holdTimer = setTimeout(() => { held = true; setPaused(true); }, 220);
-  });
-  stage.addEventListener('pointermove', (e) => {
+  // Tap the left 30% to go back and anywhere else to go forward. Drag sideways to swipe.
+  deck.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; down = { x: e.clientX }; });
+  deck.addEventListener('pointermove', e => {
     if (!down) return; const dx = e.clientX - down.x;
-    if (Math.abs(dx) > 8) { clearTimeout(holdTimer); track.classList.add('dragging'); track.style.transform = 'translateX(calc(' + (-100 * index) + '% + ' + dx + 'px))'; }
+    if (Math.abs(dx) > 8) { dragging = true; track.classList.add('dragging'); track.style.transform = 'translateX(calc(' + (-100 * i) + '% + ' + dx + 'px))'; }
   });
-  const end = (e) => {
-    if (!down) return; clearTimeout(holdTimer);
-    const dx = e.clientX - down.x; track.classList.remove('dragging'); down = null;
-    if (held) { setPaused(false); go(index); return; }
-    if (Math.abs(dx) > 50) return go(index + (dx < 0 ? 1 : -1));
-    if (Math.abs(dx) > 8) return go(index);
-    const r = stage.getBoundingClientRect();
-    go(e.clientX - r.left < r.width / 3 ? index - 1 : index + 1);
-  };
-  stage.addEventListener('pointerup', end);
-  stage.addEventListener('pointercancel', () => { down = null; clearTimeout(holdTimer); track.classList.remove('dragging'); setPaused(false); go(index); });
-  addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') go(index + 1);
-    else if (e.key === 'ArrowLeft') go(index - 1);
+  deck.addEventListener('pointerup', e => {
+    if (!down) return; const dx = e.clientX - down.x, wasDrag = dragging;
+    down = null; dragging = false; track.classList.remove('dragging');
+    if (Math.abs(dx) > 50) return show(i + (dx < 0 ? 1 : -1));
+    if (wasDrag) return show(i);
+    const r = deck.getBoundingClientRect();
+    show(e.clientX - r.left < r.width * 0.3 ? i - 1 : i + 1);
+  });
+  deck.addEventListener('pointercancel', () => { down = null; dragging = false; track.classList.remove('dragging'); show(i); });
+  pp.addEventListener('click', () => setPaused(!paused));
+  deck.querySelectorAll('[data-replay]').forEach(b => b.addEventListener('click', () => { setPaused(false); show(0); }));
+  addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') show(i + 1);
+    else if (e.key === 'ArrowLeft') show(i - 1);
     else if (e.key === ' ') { e.preventDefault(); setPaused(!paused); }
   });
-  document.addEventListener('visibilitychange', () => setPaused(document.hidden));
 
   const start = parseInt(location.hash.slice(1), 10);
-  go(Number.isFinite(start) ? start - 1 : 0);
+  show(Number.isFinite(start) ? start - 1 : 0);
   requestAnimationFrame(tick);
 })();
 </script>
